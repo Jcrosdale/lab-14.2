@@ -36,11 +36,24 @@ router.post('/', async (req, res) => {
 router.put('/:id', async (req, res) => {
     try {
         // This needs an authorization check
-        const note = await Note.findByIdAndUpdate(req.params.id, req.body, { new: true });
+        const note = await Note.findById(req.params.id);
+
         if (!note) {
             return res.status(404).json({ message: 'No note found with this id!' });
         }
+
+        if (!note.user.equals(req.user._id)) {
+            return res.status(403).json({
+                message: "User is not authorized to change this note."
+            });
+        }
+        note.title = req.body.title;
+        note.content = req.body.content;
+
+        await note.save();
+
         res.json(note);
+        
     } catch (err) {
         res.status(500).json(err);
     }
